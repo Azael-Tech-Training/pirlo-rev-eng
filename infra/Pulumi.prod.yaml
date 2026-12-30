@@ -1,0 +1,10 @@
+config:
+  pirlo-infra:serverUuid: ty1t7svo5wcrak9zwhqumrmh
+  pirlo-infra:domain: http://streaming.alacranium.com
+  pirlo-infra:dockerImage: ghcr.io/azael-tech-training/pirlo-rev-eng
+  pirlo-infra:imageTag: latest
+  pirlo-infra:memoryLimit: 256m
+  pirlo-infra:umamiWebsiteId: 5e15d14e-3632-46b5-a5ce-aebf714cfc95
+  pirlo-infra:deployRevision: streaming-domain
+  pirlo-infra:triggerDeploy: "true"
+encryptionsalt: v1:wjMBaQVPSl4=:v1:hOeNQKdVCUuxFVqs:4opF0HnhEJYD/vf6EEhO51/pGk9jcA==

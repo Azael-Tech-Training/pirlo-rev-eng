@@ -1,0 +1,91 @@
+{{define "content"}}
+<section class="agenda-page">
+  <h1 class="sr-only">Streaming Lab — Agenda de eventos en vivo</h1>
+  <div id="agenda-alert" class="agenda-alert" role="alert" aria-live="assertive"></div>
+  {{template "agenda_view" .}}
+</section>
+{{end}}
+
+{{define "agenda_view"}}
+<div id="agenda-view" class="agenda-view">
+  {{if .Featured}}
+  <section class="hero-stage" aria-labelledby="featured-title">
+    <div class="hero-visual" aria-hidden="true">
+      <span class="live-badge"><span class="live-dot"></span>En vivo</span>
+      <span class="hero-time">{{.Featured.Time}}</span>
+      <span class="hero-watermark">SL</span>
+      <span class="hero-signal-count">{{len .Featured.Options}} señales</span>
+    </div>
+    <div class="hero-info">
+      <p class="stage-kicker">Destacado · {{.Featured.League}}</p>
+      <h2 id="featured-title" class="hero-title">{{.Featured.Title}}</h2>
+      <p class="hero-meta">Hoy · {{.Featured.Time}} · {{len .Featured.Options}} señales disponibles</p>
+      <p class="hero-desc">Elige una señal para abrir el reproductor en vivo. El servidor resuelve DASH con ClearKey, HLS o iframe sin salir de Streaming Lab.</p>
+      <div class="hero-actions">
+        {{$ev := .Featured}}
+        {{range $i, $opt := .Featured.Options}}
+          {{if eq $i 0}}
+          <a class="btn btn-primary btn-hero" href="/eventos?url={{urlquery $opt.URL}}&title={{urlquery $ev.Title}}">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>Ver {{$opt.Label}}{{if eq $opt.Kind "hd"}} HD{{end}}</span>
+          </a>
+          {{end}}
+        {{end}}
+        {{range $i, $opt := .Featured.Options}}
+          {{if gt $i 0}}
+          <a class="signal-chip" href="/eventos?url={{urlquery $opt.URL}}&title={{urlquery $ev.Title}}">
+            <span>{{$opt.Label}}</span>{{if eq $opt.Kind "hd"}}<span class="kind-badge">HD</span>{{end}}
+          </a>
+          {{end}}
+        {{end}}
+      </div>
+    </div>
+  </section>
+
+  {{range .Rails}}
+  <section class="rail-section" aria-labelledby="rail-{{.Slug}}">
+    <div class="section-head">
+      <h2 id="rail-{{.Slug}}" class="section-title">{{.Name}}</h2>
+      <span class="section-meta">{{len .Events}} {{if eq (len .Events) 1}}evento{{else}}eventos{{end}}</span>
+    </div>
+    <div class="rail-track">
+      {{range .Events}}
+      {{$ev := .}}
+      <article class="event-card">
+        {{with index .Options 0}}
+        <a class="event-card-hit" href="/eventos?url={{urlquery .URL}}&title={{urlquery $ev.Title}}" aria-label="Reproducir {{$ev.Title}} con {{.Label}}"></a>
+        {{end}}
+        <div class="event-card-top">
+          <span class="event-time">{{.Time}}</span>
+          <span class="event-signals">{{len .Options}} {{if eq (len .Options) 1}}señal{{else}}señales{{end}}</span>
+        </div>
+        <h3 class="event-title">{{.Title}}</h3>
+        <p class="event-league">{{.League}}</p>
+        <div class="event-options" role="group" aria-label="Señales para {{.Title}}">
+          {{range .Options}}
+          <a class="signal-pill" href="/eventos?url={{urlquery .URL}}&title={{urlquery $ev.Title}}">
+            <span>{{.Label}}</span>{{if eq .Kind "hd"}}<span class="kind-badge">HD</span>{{end}}
+          </a>
+          {{end}}
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+  {{else}}
+  <div class="empty-state">
+    <span class="empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+    </span>
+    <h2>No hay eventos por ahora</h2>
+    <p>{{if .ActiveLeague}}No hay eventos en esta competición. Prueba con otra o vuelve a la agenda completa.{{else}}La agenda está vacía en este momento. Actualiza en unos minutos para ver nuevos eventos.{{end}}</p>
+    {{if .ActiveLeague}}
+    <a class="btn btn-primary" href="/home">Ver toda la agenda</a>
+    {{else}}
+    <button class="btn btn-primary" type="button" data-on:click="@get('/api/events/view?refresh=1')">Actualizar</button>
+    {{end}}
+  </div>
+  {{end}}
+</div>
+{{end}}

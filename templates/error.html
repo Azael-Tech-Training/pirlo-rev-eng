@@ -1,0 +1,18 @@
+{{define "content"}}
+<section class="notice-page">
+  <span class="empty-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17.5v.01"/></svg>
+  </span>
+  <h1>No se pudo cargar la agenda</h1>
+  <p>La fuente no respondió o devolvió un formato inesperado. Puedes reintentar en unos segundos.</p>
+  <dl class="error-meta">
+    <dt>Fuente</dt>
+    <dd><code>{{.Source}}</code></dd>
+  </dl>
+  <pre class="error-detail">{{.Error}}</pre>
+  <div class="notice-actions">
+    <a class="btn btn-primary" href="/home?refresh=1">Reintentar</a>
+    <a class="btn btn-ghost" href="{{.Source}}" target="_blank" rel="noopener">Abrir fuente</a>
+  </div>
+</section>
+{{end}}

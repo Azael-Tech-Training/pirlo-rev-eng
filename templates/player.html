@@ -1,0 +1,136 @@
+{{define "content"}}
+<section class="player-page">
+  {{if .Empty}}
+  <div class="empty-state empty-state--player">
+    <span class="empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg>
+    </span>
+    <h1>Ningún evento seleccionado</h1>
+    <p>Elige un evento y una señal desde la agenda para reproducirlo aquí.</p>
+    <a class="btn btn-primary" href="/home">Ir a la agenda</a>
+  </div>
+  {{else}}
+  <div class="player-head">
+    <a class="back" href="/home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+      Volver a la agenda
+    </a>
+    <span class="signal-badge">{{.TypeLabel}}</span>
+  </div>
+
+  {{if .Error}}
+  <div class="player-error-card" role="alert">
+    <span class="empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17.5v.01"/></svg>
+    </span>
+    <h1>{{if .EventTitle}}{{.EventTitle}}{{else}}No se pudo abrir el evento{{end}}</h1>
+    <p>{{.Error}}</p>
+    <div class="notice-actions">
+      <button class="btn btn-primary" type="button" data-reload>Reintentar</button>
+      <a class="btn btn-ghost" href="/home">Volver a la agenda</a>
+    </div>
+  </div>
+  {{else}}
+  <section class="live-stage player-stage" aria-label="Reproductor en vivo">
+    <div class="player-frame" id="frame">
+      {{if eq .Type "iframe"}}
+      <iframe src="{{.StreamURL}}" allowfullscreen scrolling="no"
+        allow="encrypted-media; fullscreen" referrerpolicy="no-referrer-when-downgrade" title="Reproductor de {{.EventTitle}}"></iframe>
+      {{else}}
+      <video id="video" controls autoplay muted playsinline aria-label="Reproductor de {{.EventTitle}}"></video>
+      {{end}}
+    </div>
+    <div class="stage-info">
+      <div>
+        <div class="stage-topline">
+          <span class="live-badge"><span class="live-dot"></span>En vivo</span>
+          <span class="signal-badge">{{.TypeLabel}}</span>
+        </div>
+        <p class="stage-kicker" style="margin-block-start: 0.9rem;">Señal seleccionada</p>
+        <h1 class="stage-title">{{if .EventTitle}}{{.EventTitle}}{{else}}Evento en vivo{{end}}</h1>
+        <p class="stage-desc">Reproducción nativa dentro de Streaming Lab. Si la señal falla, puedes recargar o abrir la fuente original.</p>
+        <dl class="stage-facts">
+          <div><dt>Formato</dt><dd>{{.TypeLabel}}</dd></div>
+          <div><dt>Reproductor</dt><dd>{{if eq .Type "dash"}}Shaka Player + ClearKey{{else if eq .Type "hls"}}hls.js + proxy{{else}}Iframe seguro{{end}}</dd></div>
+        </dl>
+      </div>
+      <div class="stage-actions">
+        <button class="btn btn-primary" type="button" data-reload>Recargar señal</button>
+        {{if .OriginalURL}}
+        <a class="btn btn-ghost" href="{{.OriginalURL}}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+          Abrir fuente original
+        </a>
+        {{end}}
+      </div>
+    </div>
+  </section>
+  <div id="player-msg" class="player-msg"></div>
+
+  {{if eq .Type "dash"}}
+  <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.12.4/dist/shaka-player.compiled.js"></script>
+  <script>
+    (function () {
+      var MPD = {{.StreamURL}};
+      var KID = {{.KID}};
+      var KEY = {{.Key}};
+      var ORIG = {{.OriginalURL}};
+      var msg = document.getElementById('player-msg');
+      function fallback(reason) {
+        msg.textContent = 'Reproductor nativo no disponible (' + reason + '). Usando fuente externa…';
+        document.getElementById('frame').innerHTML =
+          '<iframe src="' + ORIG + '" allowfullscreen scrolling="no" allow="encrypted-media; fullscreen"></iframe>';
+      }
+      try { shaka.polyfill.installAll(); } catch (e) {}
+      if (!window.shaka || !shaka.Player.isBrowserSupported()) { fallback('Shaka no soportado'); return; }
+      var player = new shaka.Player();
+      player.attach(document.getElementById('video')).then(function () {
+        var ck = {}; ck[KID] = KEY;
+        player.configure({ drm: { clearKeys: ck } });
+        return player.load(MPD);
+      }).then(function () {
+        document.getElementById('video').play().catch(function () {});
+      }).catch(function (e) { fallback(e && e.message ? e.message : String(e)); });
+    })();
+  </script>
+  {{else if eq .Type "hls"}}
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+  <script>
+    (function () {
+      var SRC = {{.StreamURL}};
+      var ORIG = {{.OriginalURL}};
+      var v = document.getElementById('video');
+      var msg = document.getElementById('player-msg');
+      function fallback(reason) {
+        msg.textContent = 'Señal nativa no disponible (' + reason + '). Usando fuente externa…';
+        document.getElementById('frame').innerHTML =
+          '<iframe src="' + ORIG + '" allowfullscreen scrolling="no" allow="encrypted-media; fullscreen"></iframe>';
+      }
+      if (window.Hls && Hls.isSupported()) {
+        var hls = new Hls({ lowLatencyMode: true });
+        hls.on(Hls.Events.ERROR, function (_, d) {
+          if (!d || !d.fatal) return;
+          var det = d.details || 'HLS';
+          if (det.indexOf('manifest') === 0) {
+            hls.destroy();
+            msg.textContent = 'El canal no está disponible ahora mismo (fuera de línea o señal rechazada).';
+          } else {
+            hls.destroy();
+            fallback(det);
+          }
+        });
+        hls.loadSource(SRC);
+        hls.attachMedia(v);
+        hls.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function () {}); });
+      } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+        v.src = SRC; v.play().catch(function () {});
+      } else {
+        fallback('HLS no soportado');
+      }
+    })();
+  </script>
+  {{end}}
+  {{end}}
+  {{end}}
+</section>
+{{end}}

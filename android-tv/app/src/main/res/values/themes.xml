@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.StreamingLabTV" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#05051E</item>
+        <item name="android:colorPrimary">#00B755</item>
+        <item name="android:colorAccent">#FCD806</item>
+    </style>
+</resources>

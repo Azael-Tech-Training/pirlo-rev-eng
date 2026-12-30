@@ -1,0 +1,6 @@
+.DS_Store
+bin/
+infra/node_modules/
+infra/bin/
+infra/.pulumi/
+infra/sdks/

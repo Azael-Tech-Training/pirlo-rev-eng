@@ -1,0 +1,12 @@
+name: pirlo-infra
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+description: Coolify infrastructure as code for the Streaming Lab experiment
+packages:
+  coolify:
+    source: terraform-provider
+    version: 1.5.1
+    parameters:
+      - coolify-terraform/coolify
